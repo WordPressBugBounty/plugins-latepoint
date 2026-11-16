@@ -158,6 +158,7 @@ class OsCustomerImportHelper {
 	 */
 	public static function import_customers( array $csv_data, array $column_mapping, bool $update_existing = false ): array {
 		$emailFieldIndex = array_search( 'email', $column_mapping );
+		$import_fields   = self::get_import_fields();
 		$skippedCount    = 0;
 		$updatedCount    = 0;
 
@@ -177,8 +178,8 @@ class OsCustomerImportHelper {
 			$customer = new OsCustomerModel();
 			$customer = $customer->where( [ 'email' => $email ] )->set_limit( 1 )->get_results_as_models();
 
-			// Skip if customer exists and update is not allowed
-			if ( $customer && ! $update_existing ) {
+			// Skip if customer exists and update is not allowed, or the user may not edit this customer
+			if ( $customer && ( ! $update_existing || ! OsRolesHelper::can_user_make_action_on_model_record( $customer, 'edit' ) ) ) {
 				$skippedCount++;
 				continue;
 			}
@@ -188,10 +189,10 @@ class OsCustomerImportHelper {
 				$customer = new OsCustomerModel();
 			}
 
-			// Prepare save data
+			// Prepare save data, only for fields the importer offers
 			$save_data = [];
 			foreach ( $rowData as $column_index => $field_value ) {
-				if ( ! empty( $column_mapping[ $column_index ] ) ) {
+				if ( ! empty( $column_mapping[ $column_index ] ) && isset( $import_fields[ $column_mapping[ $column_index ] ] ) ) {
 					$save_data[ $column_mapping[ $column_index ] ] = $field_value;
 				}
 			}

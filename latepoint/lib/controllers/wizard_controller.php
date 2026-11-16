@@ -353,16 +353,16 @@ if ( ! class_exists( 'OsWizardController' ) ) :
 		}
 
 
-		function process_step_agents() {
+		private function process_step_agents() {
 		}
 
-		function process_step_services() {
+		private function process_step_services() {
 		}
 
-		function process_step_intro() {
+		private function process_step_intro() {
 		}
 
-		function process_step_default_agent() {
+		private function process_step_default_agent() {
 
 			$default_agent = OsAgentHelper::get_default_agent();
 			if ( ! $default_agent->is_new_record() ) {
@@ -371,15 +371,15 @@ if ( ! class_exists( 'OsWizardController' ) ) :
 			}
 		}
 
-		function process_step_work_periods() {
+		private function process_step_work_periods() {
 			$work_periods_form_data = $this->params['work_periods'];
 			OsWorkPeriodsHelper::save_work_periods( $work_periods_form_data );
 		}
 
-		function process_step_info() {
+		private function process_step_info() {
 		}
 
-		function process_step_personal_info() {
+		private function process_step_personal_info() {
 			$first_name  = isset( $this->params['personal_info']['first_name'] ) ? sanitize_text_field( $this->params['personal_info']['first_name'] ) : '';
 			$last_name   = isset( $this->params['personal_info']['last_name'] ) ? sanitize_text_field( $this->params['personal_info']['last_name'] ) : '';
 			$email       = isset( $this->params['personal_info']['email'] ) ? sanitize_email( $this->params['personal_info']['email'] ) : '';

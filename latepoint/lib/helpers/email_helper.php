@@ -73,7 +73,7 @@ class OsEmailHelper {
 			'status'             => LATEPOINT_STATUS_ERROR,
 			'message'            => __( 'No email processor is selected.', 'latepoint' ),
 			'to'                 => $to,
-			'content'            => $content,
+			'content'            => $activity_data['log_content'] ?? $content,
 			'processor_code'     => $processor_code,
 			'processor_name'     => 'WordPress Mailer',
 			'processed_datetime' => '',

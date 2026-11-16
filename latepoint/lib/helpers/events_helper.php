@@ -6,7 +6,7 @@
 
 class OsEventsHelper {
 
-	public static function week_grid( OsWpDateTime $calendar_start, OsWpDateTime $calendar_end, OsWpDateTime $target_date, array $services_with_resources, array $filter = [] ) {
+	public static function old_week_grid( OsWpDateTime $calendar_start, OsWpDateTime $calendar_end, OsWpDateTime $target_date, array $services_with_resources, array $filter = [] ) {
 		$now_datetime = OsTimeHelper::now_datetime_object();
 		$html         = '';
 
@@ -150,7 +150,84 @@ class OsEventsHelper {
 		return $html;
 	}
 
-	public static function month_grid( OsWpDateTime $calendar_start, OsWpDateTime $calendar_end, OsWpDateTime $target_date, array $services_with_resources, array $filter = [] ) {
+	public static function week_grid( OsWpDateTime $calendar_start, OsWpDateTime $calendar_end, OsWpDateTime $target_date, array $services_with_resources, array $filter = [] ) {
+		$now_datetime = OsTimeHelper::now_datetime_object();
+		$html         = '';
+		$html        .= '<div class="latepoint-calendar-month">';
+
+		$weekdays = OsBookingHelper::get_weekdays_arr();
+		foreach ( $weekdays as $weekday_number => $weekday_name ) {
+			$html .= '<div class="le-weekday weekday-' . ( $weekday_number + 1 ) . '">' . esc_html( $weekday_name ) . '</div>';
+		}
+
+		for ( $day_date = clone $calendar_start; $day_date->format( 'Y-m-d' ) <= $calendar_end->format( 'Y-m-d' ); $day_date->modify( '+1 day' ) ) {
+			$is_today       = ( $day_date->format( 'Y-m-d' ) == $now_datetime->format( 'Y-m-d' ) );
+			$is_day_in_past = ( $day_date->format( 'Y-m-d' ) < $now_datetime->format( 'Y-m-d' ) );
+
+			$day_class = '';
+			if ( $is_today ) {
+				$day_class .= ' os-today';
+			}
+			if ( $is_day_in_past ) {
+				$day_class .= ' os-day-passed';
+			}
+			$day_class .= ' day-weekday-' . $day_date->format( 'N' );
+
+			$html .= '<div class="le-day-wrapper ' . $day_class . '">';
+
+			if ( $day_date->format( 'd' ) == '1' ) {
+				$html .= '<div class="os-day-month">' . esc_html( OsUtilHelper::get_month_name_by_number( $day_date->format( 'n' ) ) ) . '</div>';
+			}
+			$html             .= '<div class="le-day-number"
+					data-os-params="' . esc_attr(
+				OsUtilHelper::build_os_params(
+					[
+						'target_date_string' => $day_date->format( 'Y-m-d' ),
+						'filter'             => $filter,
+					]
+				)
+			) . '"
+					data-os-output-target="lightbox"
+					data-os-lightbox-classes="width-600"
+					data-os-action="' . esc_attr( OsRouterHelper::build_route_name( 'events', 'events_day_view' ) ) . '">' . $day_date->format( 'j' ) .
+				'</div>';
+			$day_services_html = [];
+			foreach ( $services_with_resources as $service_resources ) {
+				if ( empty( $service_resources['resources'][ $day_date->format( 'Y-m-d' ) ] ) ) {
+					continue;
+				}
+				$clean_periods = [];
+				foreach ( $service_resources['resources'][ $day_date->format( 'Y-m-d' ) ] as $resource ) {
+					if ( ! empty( $filter['agent_id'] ) && $resource->agent_id != $filter['agent_id'] ) {
+						continue;
+					}
+					if ( ! empty( $filter['service_id'] ) && $resource->service_id != $filter['service_id'] ) {
+						continue;
+					}
+					if ( ! empty( $filter['location_id'] ) && $resource->location_id != $filter['location_id'] ) {
+						continue;
+					}
+					foreach ( $resource->work_time_periods as $time_period ) {
+						$clean_periods[] = $time_period;
+					}
+				}
+				$merged_periods = \LatePoint\Misc\TimePeriod::merge_periods( $clean_periods );
+				foreach ( $merged_periods as $time_period ) {
+					$day_services_html[ $time_period->start_time ][] = self::event_service_box_html( $service_resources['model'], $time_period, $filter, $day_date );
+				}
+			}
+			ksort( $day_services_html );
+			// a single week row has room for every service, so there is no "+ N more" cut-off like the month view
+			foreach ( $day_services_html as $day_service_html ) {
+				$html .= implode( '', $day_service_html );
+			}
+			$html .= '</div>';
+		}
+		$html .= '</div>';
+		return $html;
+	}
+
+	public static function month_grid(OsWpDateTime $calendar_start, OsWpDateTime $calendar_end, OsWpDateTime $target_date, array $services_with_resources, array $filter = [] ) {
 		$now_datetime = OsTimeHelper::now_datetime_object();
 		$html         = '';
 		$html        .= '<div class="latepoint-calendar-month">';

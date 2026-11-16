@@ -184,6 +184,10 @@ if ( ! class_exists( 'OsRazorpayConnectController' ) ) :
 							http_response_code( 400 );
 							exit();
 						}
+						// The customer may never return to the booking form, so the webhook supplies the token.
+						if ( ! empty( $event['data']['payment_id'] ) ) {
+							$order_intent->set_payment_data_value( 'token', sanitize_text_field( $event['data']['payment_id'] ) );
+						}
 
 						if ( $order_intent->convert_to_order() ) {
 							http_response_code( 200 );
@@ -198,6 +202,9 @@ if ( ! class_exists( 'OsRazorpayConnectController' ) ) :
 							OsDebugHelper::log( 'Error processing Razorpay connect webhook: Transaction intent not found' );
 							http_response_code( 400 );
 							exit();
+						}
+						if ( ! empty( $event['data']['payment_id'] ) ) {
+							$transaction_intent->set_payment_data_value( 'token', sanitize_text_field( $event['data']['payment_id'] ) );
 						}
 
 						if ( $transaction_intent->convert_to_transaction() ) {

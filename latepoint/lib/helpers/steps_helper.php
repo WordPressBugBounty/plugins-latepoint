@@ -1283,6 +1283,13 @@ class OsStepsHelper {
 		if ( isset( self::$presets['selected_start_time'] ) && is_numeric( self::$presets['selected_start_time'] ) ) {
 			self::$booking_object->start_time = self::$presets['selected_start_time'];
 		}
+		// the duration must be one the service offers; any other value would be priced at the base charge
+		if ( self::$booking_object->service_id && ! empty( self::$booking_object->duration ) ) {
+			$service_durations = array_map( 'intval', array_column( self::$booking_object->service->get_all_durations_arr(), 'duration' ) );
+			if ( ! in_array( (int) self::$booking_object->duration, $service_durations, true ) ) {
+				self::$booking_object->duration = self::$booking_object->service->duration;
+			}
+		}
 		// preselected order item - only the owning customer may schedule from a purchased bundle
 		if ( isset( self::$presets['order_item_id'] ) && is_numeric( self::$presets['order_item_id'] ) && OsBundlesHelper::can_current_customer_schedule( (int) self::$presets['order_item_id'], self::$booking_object->service_id ) ) {
 			self::$booking_object->order_item_id = self::$presets['order_item_id'];
@@ -2323,6 +2330,9 @@ class OsStepsHelper {
 	public static function process_step_payment__pay() {
 		// Break invalid payment gateway
 		if ( ! OsPaymentsHelper::is_cart_payment_enabled( self::$cart_object ) ) {
+			if ( ! self::$order_object->is_new_record() && self::$order_object->id == self::$cart_object->order_id ) {
+				return;
+			}
 			return new WP_Error(
 				'invalid_payment_method',
 				__( 'The selected payment method is not available. Please choose a valid payment method and try again.', 'latepoint' ),
@@ -3257,14 +3267,33 @@ class OsStepsHelper {
 	}
 
 	public static function set_cart_object_from_order_intent( OsOrderIntentModel $order_intent ): OsCartModel {
-		OsCartsHelper::get_or_create_cart();
+		// persist immediately - otherwise add_item_to_cart() below finds no saved cart and creates a separate, orphaned one.
+		self::$cart_object = OsCartsHelper::get_or_create_cart( true );
 		self::$cart_object->clear();
-
 
 		// add items from intent
 		$intent_cart_items = json_decode( $order_intent->cart_items_data, true );
 		foreach ( $intent_cart_items as $cart_item_data ) {
 			OsCartsHelper::add_item_to_cart( OsCartsHelper::create_cart_item_from_item_data( $cart_item_data ) );
+		}
+
+		// re-sync booking/active cart item so form fields (service, agent, location, date, time) reflect the resumed item
+		$restored_items = self::$cart_object->get_items();
+		if ( ! empty( $restored_items ) ) {
+			$first_item      = $restored_items[0];
+			$first_item_data = json_decode( $first_item->item_data, true );
+			if ( $first_item->is_bundle() ) {
+				self::set_active_cart_item_object(
+					array(
+						'id'        => $first_item->id,
+						'variant'   => $first_item->variant,
+						'item_data' => $first_item_data,
+					)
+				);
+			} else {
+				self::set_booking_object( $first_item_data );
+				self::set_active_cart_item_object( array( 'id' => $first_item->id ) );
+			}
 		}
 
 		// restore payment info

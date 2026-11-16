@@ -148,6 +148,17 @@ if ( ! class_exists( 'OsServicesController' ) ) :
 		public function update() {
 			$is_new_record = ( isset( $this->params['service']['id'] ) && $this->params['service']['id'] ) ? false : true;
 
+			// create and update share this body, so creating still needs service__create
+			if ( $is_new_record && ! OsRolesHelper::can_user_perform_model_action( 'OsServiceModel', 'create' ) ) {
+				$this->send_json(
+					array(
+						'status'  => LATEPOINT_STATUS_ERROR,
+						'message' => __( 'Not Authorized', 'latepoint' ),
+					)
+				);
+				return;
+			}
+
 			$this->check_nonce( $is_new_record ? 'new_service' : 'edit_service_' . $this->params['service']['id'] );
 			$service = new OsServiceModel();
 			$service->set_data( $this->params['service'] );

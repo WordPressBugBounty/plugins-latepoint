@@ -354,6 +354,8 @@ class OsPaymentsHelper {
 			)->set_limit( 1 )->get_results_as_models();
 			if ( ! empty( $existing_transaction ) ) {
 				OsDebugHelper::log( 'Duplicate payment token: ' . $payment_processing_result['charge_id'], 'payment_security_error' );
+				// a payment already recorded on another order must stop the conversion, not let it continue unpaid
+				$order_intent->add_error( 'send_to_step', __( 'Payment Error', 'latepoint' ), 'payment' );
 				return false;
 			}
 			$transaction                  = new OsTransactionModel();

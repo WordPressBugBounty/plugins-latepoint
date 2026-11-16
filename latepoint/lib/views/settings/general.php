@@ -798,6 +798,7 @@ if ( ! defined( 'ABSPATH' ) ) {
                         </div>
                     </div>
                 </div>
+                <?php if ( current_user_can( 'manage_options' ) ) { ?>
                 <div class="sub-section-row">
                     <div class="sub-section-label">
                         <h3><?php esc_html_e( 'Export/Import', 'latepoint' ) ?></h3>
@@ -817,6 +818,7 @@ if ( ! defined( 'ABSPATH' ) ) {
                         <a data-os-lightbox-classes="width-700" data-os-action="<?php echo esc_attr(OsRouterHelper::build_route_name('settings', 'import_modal')); ?>" href="#" data-os-output-target="lightbox" class="latepoint-btn latepoint-btn-grey latepoint-btn-outline"><i class="latepoint-icon latepoint-icon-download"></i><span><?php esc_html_e('Import Data', 'latepoint'); ?></span></a>
                     </div>
                 </div>
+                <?php } ?>
 
 				<?php
 				/**

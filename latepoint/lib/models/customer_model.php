@@ -284,7 +284,7 @@ class OsCustomerModel extends OsModel {
 
 
 	public function filter_allowed_records(): OsModel {
-		if ( ! OsRolesHelper::are_all_records_allowed() ) {
+		if ( ! OsRolesHelper::are_all_records_allowed() && ! OsRolesHelper::are_all_customers_allowed_for_agent() ) {
 			$this->select( LATEPOINT_TABLE_CUSTOMERS . '.*' )->join( LATEPOINT_TABLE_BOOKINGS, [ 'customer_id' => LATEPOINT_TABLE_CUSTOMERS . '.id' ] )->group_by( LATEPOINT_TABLE_CUSTOMERS . '.id' );
 			if ( ! OsRolesHelper::are_all_records_allowed( 'agent' ) ) {
 				$this->filter_where_conditions( [ LATEPOINT_TABLE_BOOKINGS . '.agent_id' => OsRolesHelper::get_allowed_records( 'agent' ) ] );
@@ -315,8 +315,9 @@ class OsCustomerModel extends OsModel {
 	public function update_password( $password ) {
 		// update connected wp user password
 		if ( OsAuthHelper::can_wp_users_login_as_customers() && $this->wordpress_user_id ) {
-			// Only reset the WP password for non-privileged accounts to prevent takeover of admin/editor users
-			if ( ! OsCustomerHelper::is_wp_user_safe_for_customer_link( (int) $this->wordpress_user_id ) ) {
+			// Only reset the WP password for non-privileged accounts to prevent takeover of admin/editor users,
+			// and only while the customer email is still the WP account's own email
+			if ( ! OsCustomerHelper::is_wp_user_safe_for_customer_link( (int) $this->wordpress_user_id ) || 0 !== strcasecmp( (string) $this->email, (string) get_userdata( (int) $this->wordpress_user_id )->user_email ) ) {
 				return $this->update_attributes(
 					[
 						'password' => wp_hash_password( $password ),

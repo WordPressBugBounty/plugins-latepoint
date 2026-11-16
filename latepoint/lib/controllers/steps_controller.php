@@ -193,6 +193,7 @@ if ( ! class_exists( 'OsStepsController' ) ) :
 				$step_codes_to_preload = [];
 				$steps                 = OsStepsHelper::get_steps();
 				OsStepsHelper::set_required_objects( $this->params );
+				OsStepsHelper::$customer_object = $order_intent->get_customer();
 
 				if ( $order_intent->order_id ) {
 					// if order is created - load it

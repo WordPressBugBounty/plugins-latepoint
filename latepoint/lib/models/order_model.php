@@ -199,8 +199,21 @@ class OsOrderModel extends OsModel {
 						 */
 						do_action( 'latepoint_booking_will_be_deleted', $booking_id_to_delete );
 						$booking_to_delete->delete();
+
+						/**
+						 * Fires right after a booking has been deleted
+						 *
+						 * @param {integer} $booking_id ID of the booking that was deleted
+						 *
+						 * @since 5.0.0
+						 * @hook latepoint_booking_deleted
+						 *
+						 */
+						do_action( 'latepoint_booking_deleted', $booking_id_to_delete );
+						OsActivitiesHelper::log_booking_deleted( $booking_to_delete );
 					}
 				}
+				OsActivitiesHelper::log_order_item_deleted( $order_item );
 			}
 		}
 		$order_items = new OsOrderItemModel();

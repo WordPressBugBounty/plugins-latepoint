@@ -103,7 +103,7 @@ class OsCustomerHelper {
 	public static function can_cancel_booking( OsBookingModel $booking ): bool {
 		$can_cancel = false;
 
-		if ( OsSettingsHelper::is_on( 'allow_customer_booking_cancellation' ) && ( $booking->status != LATEPOINT_BOOKING_STATUS_CANCELLED ) ) {
+		if ( OsSettingsHelper::is_on( 'allow_customer_booking_cancellation' ) && ( $booking->status != LATEPOINT_BOOKING_STATUS_CANCELLED ) && $booking->is_upcoming() ) {
 			if ( OsSettingsHelper::is_on( 'limit_when_customer_can_cancel' ) ) {
 				// check if there is a limit on when they can cancel
 				$limit_value = OsSettingsHelper::get_settings_value( 'cancellation_limit_value' );
@@ -139,7 +139,7 @@ class OsCustomerHelper {
 		if ( ! apply_filters( 'latepoint_is_feature_reschedule_available', false ) ) {
 			return false;
 		}
-		if ( OsSettingsHelper::is_on( 'allow_customer_booking_reschedule' ) && ( $booking->status != LATEPOINT_BOOKING_STATUS_CANCELLED ) ) {
+		if ( OsSettingsHelper::is_on( 'allow_customer_booking_reschedule' ) && ( $booking->status != LATEPOINT_BOOKING_STATUS_CANCELLED ) && $booking->is_upcoming() ) {
 			if ( OsSettingsHelper::is_on( 'limit_when_customer_can_reschedule' ) ) {
 				// check if there is a limit on when they can reschedule
 				$limit_value = OsSettingsHelper::get_settings_value( 'reschedule_limit_value' );

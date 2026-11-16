@@ -583,6 +583,8 @@ class ProcessEvent {
 			'customer_created',
 			'transaction_created',
 			'payment_request_created',
+			'order_deleted',
+			'booking_deleted',
 		];
 
 		/**
@@ -610,6 +612,8 @@ class ProcessEvent {
 			'customer_created'        => __( 'Customer Created', 'latepoint' ),
 			'transaction_created'     => __( 'Transaction Created', 'latepoint' ),
 			'payment_request_created' => __( 'Payment Request Created', 'latepoint' ),
+			'order_deleted'           => __( 'Order Deleted', 'latepoint' ),
+			'booking_deleted'         => __( 'Booking Deleted', 'latepoint' ),
 		];
 
 		/**

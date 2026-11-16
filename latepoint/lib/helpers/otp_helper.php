@@ -77,7 +77,8 @@ class OsOTPHelper {
 
 
 	public static function generateAndSendOTP( $contact_value, $contact_type, $delivery_method ) {
-		if ( ! self::isValidCombination( $contact_type, $delivery_method ) ) {
+		// only send through a contact type the site uses for customer login
+		if ( ! self::isValidCombination( $contact_type, $delivery_method ) || ! in_array( $contact_type, OsAuthHelper::get_enabled_contact_types_for_customer_auth(), true ) ) {
 			return new WP_Error( 'otp_generation_error', 'Invalid delivery method for contact type' );
 		}
 
@@ -254,9 +255,10 @@ class OsOTPHelper {
 				$send_result = OsNotificationsHelper::send(
 					$otp->delivery_method,
 					[
-						'to'      => $otp->contact_value,
-						'subject' => $subject,
-						'content' => $content,
+						'to'            => $otp->contact_value,
+						'subject'       => $subject,
+						'content'       => $content,
+						'activity_data' => [ 'log_content' => sprintf( esc_html__( 'Your OTP code is: %s', 'latepoint' ), '******' ) ],
 					]
 				);
 				if ( $send_result['status'] == LATEPOINT_STATUS_SUCCESS ) {
@@ -272,9 +274,10 @@ class OsOTPHelper {
 				$send_result = OsNotificationsHelper::send(
 					$otp->delivery_method,
 					[
-						'to'      => $otp->contact_value,
-						'subject' => $subject,
-						'content' => $content,
+						'to'            => $otp->contact_value,
+						'subject'       => $subject,
+						'content'       => $content,
+						'activity_data' => [ 'log_content' => sprintf( esc_html__( 'Your OTP code is: %s', 'latepoint' ), '******' ) ],
 					]
 				);
 				if ( $send_result['status'] == LATEPOINT_STATUS_SUCCESS ) {

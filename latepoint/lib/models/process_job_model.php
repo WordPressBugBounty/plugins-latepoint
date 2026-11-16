@@ -145,6 +145,39 @@ class OsProcessJobModel extends OsModel {
 	 */
 	public function run( array $action_ids_to_run = [] ) {
 		$actions = $this->get_actions();
+
+		/**
+		 * Whether/how this scheduled job should actually run. Lets an addon veto a job at the
+		 * moment it's about to fire, based on runtime state (e.g. a feature toggle), rather than
+		 * having to proactively find and cancel matching rows whenever that state changes.
+		 *
+		 * @since 5.7.9
+		 * @hook latepoint_should_run_process_job
+		 *
+		 * @param {array} $run_data {
+		 *     @type bool   $should_run Whether the job should run. Treated as true if not set.
+		 *     @type string $reason     Shown in the job's run info when should_run is false.
+		 * }
+		 * @param {OsProcessJobModel} $process_job The job about to run.
+		 *
+		 * @returns {array} Filtered run data - merge into $run_data, don't replace it, so other
+		 * listeners' keys aren't lost.
+		 */
+		$run_data = apply_filters( 'latepoint_should_run_process_job', [], $this );
+		if ( ! ( $run_data['should_run'] ?? true ) ) {
+			$this->status     = LATEPOINT_JOB_STATUS_CANCELLED;
+			$this->run_result = wp_json_encode(
+				[
+					'status'           => LATEPOINT_STATUS_SUCCESS,
+					'run_datetime_utc' => OsTimeHelper::now_datetime_utc_in_db_format(),
+					'message'          => $run_data['reason'] ?? __( 'Job was skipped before running.', 'latepoint' ),
+				]
+			);
+			$this->save();
+
+			return $this;
+		}
+
 		if ( $actions ) {
 			$settings       = json_decode( $this->settings, true );
 			$error_messages = [];

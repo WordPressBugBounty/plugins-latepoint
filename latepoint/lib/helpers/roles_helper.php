@@ -107,7 +107,7 @@ class OsRolesHelper {
 					break;
 				case 'OsCustomerModel':
 					// check if this customer has any bookings with allowed agents
-					if ( OsAuthHelper::get_current_user()->are_all_records_allowed( 'agent' ) ) {
+					if ( OsAuthHelper::get_current_user()->are_all_records_allowed( 'agent' ) || ( 'delete' !== $action && self::are_all_customers_allowed_for_agent() ) ) {
 						return true;
 					}
 					$allowed_ids = OsAuthHelper::get_current_user()->get_allowed_records( 'agent' );
@@ -570,6 +570,23 @@ class OsRolesHelper {
 
 	public static function are_all_records_allowed( string $model_type = '', $load_from_db = false ): bool {
 		return OsAuthHelper::get_current_user()->are_all_records_allowed( $model_type, $load_from_db );
+	}
+
+	public static function are_all_customers_allowed_for_agent(): bool {
+		if ( LATEPOINT_USER_TYPE_AGENT !== OsAuthHelper::get_current_user()->backend_user_type ) {
+			return false;
+		}
+		/**
+		 * Allow agents to view and book for all customers, not only customers who already have a booking with them
+		 *
+		 * @since 5.7.9
+		 * @hook latepoint_enable_all_customer_to_agent
+		 *
+		 * @param {bool} $enabled Whether agents can access all customers, default false
+		 * @param {LatePoint\Misc\User} $user Current backend user
+		 * @returns {bool} The filtered value
+		 */
+		return (bool) apply_filters( 'latepoint_enable_all_customer_to_agent', false, OsAuthHelper::get_current_user() );
 	}
 
 	/*

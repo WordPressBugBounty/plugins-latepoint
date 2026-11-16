@@ -21,6 +21,7 @@ class OsActivitiesHelper {
 			'customer_updated'        => __( 'Customer Profile Update', 'latepoint' ),
 			'order_created'           => __( 'New Order', 'latepoint' ),
 			'order_updated'           => __( 'Order Edited', 'latepoint' ),
+			'order_deleted'           => __( 'Order Deleted', 'latepoint' ),
 			'order_item_created'      => __( 'New Order Item', 'latepoint' ),
 			'order_item_updated'      => __( 'Order Item Edited', 'latepoint' ),
 			'order_item_deleted'      => __( 'Order Item Deleted', 'latepoint' ),
@@ -121,6 +122,15 @@ class OsActivitiesHelper {
 				],
 			] 
 		);
+		OsActivitiesHelper::create_activity( $data );
+	}
+
+	public static function log_order_deleted( OsOrderModel $order, array $order_data_vars ) {
+		$data                = [];
+		$data['order_id']    = $order->id;
+		$data['customer_id'] = $order->customer_id;
+		$data['code']        = 'order_deleted';
+		$data['description'] = wp_json_encode( [ 'order_data_vars' => $order_data_vars ] );
 		OsActivitiesHelper::create_activity( $data );
 	}
 

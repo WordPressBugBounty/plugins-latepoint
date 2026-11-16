@@ -102,6 +102,10 @@ class OsProcessJobsHelper {
 				case 'booking_end':
 					$event_time_utc = new OsWpDateTime( $objects[0]['model_ready']->end_datetime_utc, new DateTimeZone( 'UTC' ) );
 					break;
+				case 'order_deleted':
+				case 'booking_deleted':
+					$event_time_utc = new OsWpDateTime( 'now', new DateTimeZone( 'UTC' ) );
+					break;
 			}
 
 			/**
@@ -283,6 +287,8 @@ class OsProcessJobsHelper {
 		add_action( 'latepoint_order_created', 'OsProcessJobsHelper::handle_order_created', 12 );
 		add_action( 'latepoint_order_updated', 'OsProcessJobsHelper::handle_order_updated', 12, 2 );
 		add_action( 'latepoint_payment_request_created', 'OsProcessJobsHelper::handle_payment_request_created', 12 );
+		add_action( 'latepoint_order_will_be_deleted', 'OsProcessJobsHelper::handle_order_will_be_deleted', 12 );
+		add_action( 'latepoint_booking_will_be_deleted', 'OsProcessJobsHelper::handle_booking_will_be_deleted', 12 );
 	}
 
 	public static function handle_customer_created( OsCustomerModel $customer ) {
@@ -368,6 +374,35 @@ class OsProcessJobsHelper {
 			'model_ready' => $order,
 		];
 		self::create_jobs_for_event( 'order_created', $objects );
+	}
+
+	// runs before the delete, while the vars the actions render still have their rows
+	public static function handle_order_will_be_deleted( $order_id ) {
+		$order = new OsOrderModel( $order_id );
+		if ( $order->is_new_record() ) {
+			return;
+		}
+		$objects   = [];
+		$objects[] = [
+			'model'       => 'order',
+			'id'          => $order->id,
+			'model_ready' => $order,
+		];
+		self::create_jobs_for_event( 'order_deleted', $objects );
+	}
+
+	public static function handle_booking_will_be_deleted( $booking_id ) {
+		$booking = new OsBookingModel( $booking_id );
+		if ( $booking->is_new_record() ) {
+			return;
+		}
+		$objects   = [];
+		$objects[] = [
+			'model'       => 'booking',
+			'id'          => $booking->id,
+			'model_ready' => $booking,
+		];
+		self::create_jobs_for_event( 'booking_deleted', $objects );
 	}
 
 

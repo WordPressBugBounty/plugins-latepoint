@@ -3,7 +3,7 @@ Contributors: latepoint
 Tags: appointment booking, booking system, appointment scheduling, event booking system, scheduling
 Requires at least: 6.5
 Tested up to: 7.1
-Stable tag: 5.7.8
+Stable tag: 5.7.9
 Requires PHP: 7.4
 License: GPLv3
 License URI: https://www.gnu.org/licenses/gpl-3.0.html
@@ -408,6 +408,21 @@ LatePoint® is a registered trademark. Please use the following format when ment
 3. Make sure to disable caching on your customer cabinet page
 
 == Changelog ==
+
+= 5.7.9 - November 16, 2026 =
+  - New
+    - Added Cart Abandonment Reminders support for the upcoming premium release
+    - Added Activity Log entries and "Order Deleted" / "Booking Deleted" workflow events for orders, order items and appointments that are deleted.
+    - Added the latepoint_enable_all_customer_to_agent filter, off by default, which lets agents view, select and book any existing customer, not only those who already have a booking with them. Deleting a customer remains limited to the agent's own customers.
+
+  - Fixes
+    - Fixed Razorpay payments not creating the booking when the customer never returned to the booking form, for example after closing the tab or switching to a UPI app. The same applies to invoice payments.
+    - Fixed the [latepoint_calendar] Weekly view showing only one service when several were available at the same time. It now lists them all, as the Monthly view does.
+    - Fixed a saved cart link opening an empty cart with the Checkout button disabled, which left no way to complete the booking.
+    - Fixed the reschedule calendar showing "In order to generate the calendar, a service must be selected." when moving to later months in the Customer Cabinet and the manage appointment link.
+
+  - Security
+    - Hardened the security of the plugin.
 
 = 5.7.8 - November 03, 2026 =
   - Fixes

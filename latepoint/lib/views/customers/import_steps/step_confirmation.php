@@ -30,7 +30,7 @@
                             break;
                     }
                     echo '</tr>';
-                    echo '<tr style="display: none;"><td colspan="2">'.implode(', ', $conflict_data).'</td></tr>';
+                    echo '<tr style="display: none;"><td colspan="2">'.esc_html(implode(', ', $conflict_data)).'</td></tr>';
                     ?>
                 <?php } ?>
             <?php

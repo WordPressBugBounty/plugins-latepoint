@@ -1942,7 +1942,7 @@ class OsBookingHelper {
 		if ( $service_attributes ) {
 			$summary_html .= '<div class="summary-attributes sa-clean">';
 			foreach ( $service_attributes as $attribute ) {
-				$summary_html .= '<span>' . $attribute['label'] . ': <strong>' . $attribute['value'] . '</strong></span>';
+				$summary_html .= '<span>' . esc_html( $attribute['label'] ) . ': <strong>' . esc_html( $attribute['value'] ) . '</strong></span>';
 			}
 			$summary_html .= '</div>';
 		}

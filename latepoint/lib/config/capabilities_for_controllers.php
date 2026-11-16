@@ -6,7 +6,8 @@ return [
 	'OsActivitiesController'         => [
 		'default'    => [ 'activity__view' ],
 		'per_action' => [
-			'destroy' => [ 'activity__delete' ],
+			'destroy'   => [ 'activity__delete' ],
+			'clear_all' => [ 'activity__delete' ],
 		],
 	],
 	'OsAddonsController'             => [],
@@ -84,9 +85,10 @@ return [
 	'OsServicesController'           => [
 		'default'    => [ 'service__edit' ],
 		'per_action' => [
-			'index'   => [ 'service__view' ],
-			'create'  => [ 'service__create' ],
-			'destroy' => [ 'service__delete' ],
+			'index'     => [ 'service__view' ],
+			'create'    => [ 'service__create' ],
+			'duplicate' => [ 'service__create' ],
+			'destroy'   => [ 'service__delete' ],
 		],
 	],
 	'OsBundlesController'            => [

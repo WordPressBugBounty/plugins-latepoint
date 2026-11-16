@@ -69,7 +69,8 @@ class OsRouterHelper {
 		$controller_class_name = 'Os' . $controller_name . 'Controller';
 		if ( class_exists( $controller_class_name ) ) {
 			$controller_obj = new $controller_class_name();
-			if ( method_exists( $controller_obj, $action ) ) {
+			// exact-case public methods only: capability keys are case-sensitive, PHP method names are not
+			if ( in_array( $action, get_class_methods( $controller_obj ), true ) ) {
 				// check if action is valid
 				return [
 					'controller' => $controller_obj,

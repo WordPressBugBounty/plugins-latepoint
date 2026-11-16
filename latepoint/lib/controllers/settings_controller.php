@@ -89,6 +89,10 @@ if ( ! class_exists( 'OsSettingsController' ) ) :
 		}
 
 		public function export_data() {
+			// Full backup holds every table incl. customer credentials; WP admins only, not delegated settings__edit.
+			if ( ! current_user_can( 'manage_options' ) ) {
+				$this->access_not_allowed();
+			}
 			// Verify nonce.
 			$this->check_nonce( 'export_data' );
 
@@ -103,6 +107,9 @@ if ( ! class_exists( 'OsSettingsController' ) ) :
 		}
 
 		public function import_modal() {
+			if ( ! current_user_can( 'manage_options' ) ) {
+				$this->access_not_allowed();
+			}
 			$this->set_layout( 'full_modal' );
 			$this->format_render( __FUNCTION__ );
 		}
@@ -112,6 +119,10 @@ if ( ! class_exists( 'OsSettingsController' ) ) :
 		}
 
 		public function start_import() {
+			// Restore rewrites raw tables incl. role maps (see update()); WP admins only.
+			if ( ! current_user_can( 'manage_options' ) ) {
+				$this->access_not_allowed();
+			}
 			$this->check_nonce( 'import_json_data' );
 			if ( $this->params['latepoint_data_erase_acknowledgement'] != 'on' ) {
 				$this->send_json(

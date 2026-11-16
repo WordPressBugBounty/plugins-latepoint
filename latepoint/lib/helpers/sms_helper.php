@@ -24,7 +24,7 @@ class OsSmsHelper {
 			'status'             => LATEPOINT_STATUS_ERROR,
 			'message'            => __( 'No SMS processor is selected.', 'latepoint' ),
 			'to'                 => $to,
-			'content'            => $content,
+			'content'            => $activity_data['log_content'] ?? $content,
 			'processor_code'     => '',
 			'processor_name'     => '',
 			'processed_datetime' => '',

@@ -297,6 +297,19 @@ class OsAuthHelper {
 
 						return false;
 					}
+					// the customer email must still be the WP account's own email, otherwise whoever repointed it could log in as that user
+					if ( 0 !== strcasecmp( (string) $customer->email, (string) $wp_user->user_email ) ) {
+						OsDebugHelper::log(
+							'Blocked customer authorization into a WP user with a different email',
+							'customer_authorization',
+							[
+								'customer_id'       => $customer_id,
+								'wordpress_user_id' => $wp_user->ID,
+							]
+						);
+
+						return false;
+					}
 					self::login_wp_user( $wp_user );
 				} else {
 					OsDebugHelper::log(

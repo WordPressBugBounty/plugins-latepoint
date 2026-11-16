@@ -108,6 +108,17 @@ if ( ! class_exists( 'OsOrdersController' ) ) :
 		public function create_or_update() {
 			$validation_errors = [];
 
+			// update, create and create_or_update share this body, so check the capability for what it will actually do
+			if ( ! OsRolesHelper::can_user_perform_model_action( 'OsOrderModel', empty( $this->params['order']['id'] ) ? 'create' : 'edit' ) ) {
+				$this->send_json(
+					array(
+						'status'  => LATEPOINT_STATUS_ERROR,
+						'message' => __( 'Not Authorized', 'latepoint' ),
+					)
+				);
+				return;
+			}
+
 			if ( ! empty( $this->params['order']['id'] ) ) {
 				$this->check_nonce( 'edit_order_' . $this->params['order']['id'] );
 				$allowed_order = ( new OsOrderModel() )->where( [ LATEPOINT_TABLE_ORDERS . '.id' => absint( $this->params['order']['id'] ) ] )->filter_allowed_records()->set_limit( 1 )->get_results_as_models();
@@ -614,7 +625,7 @@ if ( ! class_exists( 'OsOrdersController' ) ) :
 
 			$customers = new OsCustomerModel();
 			// only load customers that belong to logged in agent, if any
-			if ( ! OsRolesHelper::are_all_records_allowed( 'agent' ) ) {
+			if ( ! OsRolesHelper::are_all_records_allowed( 'agent' ) && ! OsRolesHelper::are_all_customers_allowed_for_agent() ) {
 				$customers->select( LATEPOINT_TABLE_CUSTOMERS . '.*' )->join( LATEPOINT_TABLE_BOOKINGS, [ 'customer_id' => LATEPOINT_TABLE_CUSTOMERS . '.id' ] )->group_by( LATEPOINT_TABLE_CUSTOMERS . '.id' )->where( [ LATEPOINT_TABLE_BOOKINGS . '.agent_id' => OsRolesHelper::get_allowed_records( 'agent' ) ] );
 			}
 
@@ -740,7 +751,31 @@ if ( ! class_exists( 'OsOrdersController' ) ) :
 						)
 					);
 				}
+				// snapshot before the cascade removes items and transactions
+				$order_data_vars = $order->get_data_vars();
+
+				/**
+				 * Fires right before an order is about to be deleted
+				 *
+				 * @param {integer} $order_id ID of the order that will be deleted
+				 *
+				 * @since 5.7.9
+				 * @hook latepoint_order_will_be_deleted
+				 *
+				 */
+				do_action( 'latepoint_order_will_be_deleted', $order->id );
 				if ( $order->delete() ) {
+					/**
+					 * Fires right after an order has been deleted
+					 *
+					 * @param {integer} $order_id ID of the order that was deleted
+					 *
+					 * @since 5.7.9
+					 * @hook latepoint_order_deleted
+					 *
+					 */
+					do_action( 'latepoint_order_deleted', $order->id );
+					OsActivitiesHelper::log_order_deleted( $order, $order_data_vars );
 					$status        = LATEPOINT_STATUS_SUCCESS;
 					$response_html = __( 'Order Removed', 'latepoint' );
 				} else {
