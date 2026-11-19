@@ -423,6 +423,14 @@ class OsVersionSpecificUpdatesHelper {
 			// );
 		}
 
+		if ( version_compare( '2.3.5', $current_db_version ) > 0 ) {
+			global $wpdb;
+
+			// Default every existing agent to order_number 10, so nothing moves on upgrade until
+			// an admin deliberately raises or lowers a specific agent's order.
+			$wpdb->query( 'UPDATE ' . LATEPOINT_TABLE_AGENTS . ' SET order_number = 10 WHERE order_number IS NULL' );
+		}
+
 		/**
 		 * Hook your updates to database that need to be run for specific version of database
 		 *

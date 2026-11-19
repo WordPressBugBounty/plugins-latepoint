@@ -522,10 +522,16 @@ async function latepoint_generate_day_timeslots($day, $wrapper_element = false, 
     }
     var work_minutes = $day.data('work-minutes').toString().split(',').map(Number);
 
+    // Minutes that can't be booked but that an addon has made actionable anyway. A map of minutes
+    // to an opaque, addon supplied payload; core carries it to data-alternate and never reads it.
+    var alternate_minutes = $day.data('alternate-minutes');
+    if (typeof alternate_minutes !== 'object' || alternate_minutes === null) alternate_minutes = {};
+    var has_alternate_minutes = Object.keys(alternate_minutes).length > 0;
+
     var $timeslots = $wrapper_element.find('.timeslots');
     $timeslots.html('');
 
-    if (total_work_minutes > 0 && bookable_minutes.length && work_minutes.length) {
+    if (total_work_minutes > 0 && (bookable_minutes.length || has_alternate_minutes) && work_minutes.length) {
         var prev_minutes = false;
         work_minutes.forEach(function (current_minutes) {
             var ampm = latepoint_am_or_pm(current_minutes);
@@ -545,8 +551,14 @@ async function latepoint_generate_day_timeslots($day, $wrapper_element = false, 
                 $timeslots.append('<div class="' + timeslot_class + ' is-off" style="max-width:' + off_width + '%; width:' + off_width + '%"><span class="dp-label">' + off_label + '</span></div>');
             }
 
+            var alternate_payload = false;
             if (!bookable_minutes.includes(current_minutes)) {
                 timeslot_class += ' is-booked';
+                if (Object.prototype.hasOwnProperty.call(alternate_minutes, current_minutes)) {
+                    // Still booked, just not a dead end. What clicking it does is the addon's.
+                    timeslot_class += ' is-alternate';
+                    alternate_payload = alternate_minutes[current_minutes];
+                }
             } else {
                 if (available_capacities_of_bookable_minute.length) timeslot_available_capacity = available_capacities_of_bookable_minute[bookable_minutes.indexOf(current_minutes)];
             }
@@ -574,12 +586,21 @@ async function latepoint_generate_day_timeslots($day, $wrapper_element = false, 
             }
             timeslot_label = timeslot_label.trim();
             $timeslots.removeClass('slots-not-available').append('<div tabindex="0" class="' + timeslot_class + '" data-minutes="' + current_minutes + '"><span class="dp-label">' + capacity_internal_label_html + '<span class="dp-label-time">' + timeslot_label + '</span>' + '</span>' + tick_html + capacity_label_html + '</div>');
+            if (alternate_payload !== false) {
+                $timeslots.children().last().attr('data-alternate', (typeof alternate_payload === 'object') ? JSON.stringify(alternate_payload) : alternate_payload);
+            }
             prev_minutes = current_minutes;
         });
     } else {
         // No working hours this day
         $timeslots.addClass('slots-not-available').append('<div class="not-working-message">' + latepoint_helper.msg_not_available + "</div>");
     }
+    /**
+     * Fired once a day's timeslots are rendered, before the picker is revealed, so an addon can
+     * decorate the slots it marked through `latepoint_calendar_day_alternate_minutes`.
+     */
+    $timeslots.trigger('latepoint:timeslotsGenerated', [{$day: $day, $wrapper_element: $wrapper_element}]);
+
     jQuery('.times-header-label span').text($day.data('nice-date'));
     $wrapper_element.find('.time-selector-w').slideDown(200, function () {
         if (!$scrollable_wrapper) $scrollable_wrapper = $wrapper_element.find('.latepoint-body');
@@ -606,6 +627,18 @@ function latepoint_timeslot_clicked(event) {
     let $trigger = jQuery(this);
     if ($trigger.hasClass('is-booked') || jQuery(this).hasClass('is-off')) {
         // Show error message that you cant select a booked period
+
+        /**
+         * A slot that can't be booked was clicked. Core still does nothing with it; an addon that
+         * made the slot actionable (`is-alternate`) takes it from here. Bubbles, so a delegated
+         * handler anywhere above it works.
+         */
+        $trigger.trigger('latepoint:unavailableTimeslotClicked', [{
+            $timeslot: $trigger,
+            $day: $trigger.closest('.os-dates-and-times-w').find('.os-day.selected'),
+            minutes: parseInt($trigger.data('minutes')),
+            alternate: $trigger.attr('data-alternate') || false
+        }]);
     } else {
         if ($trigger.hasClass('selected')) {
             $trigger.removeClass('selected');

@@ -2,7 +2,7 @@
 /**
  * Plugin Name: LatePoint
  * Description: Appointment Scheduling Software for WordPress
- * Version: 5.7.9
+ * Version: 5.7.10
  * Author: LatePoint
  * Author URI: https://latepoint.com
  * Plugin URI: https://latepoint.com
@@ -29,8 +29,8 @@ if ( ! class_exists( 'LatePoint' ) ) :
 		 * LatePoint version.
 		 *
 		 */
-		public $version    = '5.7.9';
-		public $db_version = '2.3.4';
+		public $version    = '5.7.10';
+		public $db_version = '2.3.5';
 
 		/**
 		 * LatePoint Constructor.
@@ -152,6 +152,10 @@ if ( ! class_exists( 'LatePoint' ) ) :
 			}
 			if ( ! defined( 'LATEPOINT_ALLOW_LOCAL_SERVER' ) ) {
 				define( 'LATEPOINT_ALLOW_LOCAL_SERVER', true );
+			}
+
+			if ( ! defined( 'LATEPOINT_SSL_VERIFY' ) ) {
+				define( 'LATEPOINT_SSL_VERIFY', true );
 			}
 
 			if ( ! defined( 'LATEPOINT_ALLOW_SMS' ) ) {

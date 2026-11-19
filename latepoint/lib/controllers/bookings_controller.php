@@ -115,8 +115,14 @@ if ( ! class_exists( 'OsBookingsController' ) ) :
 
 		public function index() {
 
-			$this->vars['page_header']   = false;
-			$this->vars['breadcrumbs'][] = array(
+			// Appointments has no sub items of its own, so the view's table heading is normally the
+			// only heading here. Once an addon adds some, show the tab row instead, the way Events does.
+			$appointments_menu = OsMenuHelper::get_menu_items_by_id( 'appointments' );
+			$has_sub_items     = is_array( $appointments_menu ) && count( $appointments_menu ) > 1;
+
+			$this->vars['page_header']     = $has_sub_items ? $appointments_menu : false;
+			$this->vars['pre_page_header'] = $has_sub_items ? OsMenuHelper::get_label_by_id( 'appointments' ) : '';
+			$this->vars['breadcrumbs'][]   = array(
 				'label' => __( 'All', 'latepoint' ),
 				'link'  => false,
 			);

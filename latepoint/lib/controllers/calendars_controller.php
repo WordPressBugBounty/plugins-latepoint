@@ -21,12 +21,17 @@ if ( ! class_exists( 'OsCalendarsController' ) ) :
 			);
 		}
 
+		// agent-scoped users may only manage blocks of agents they are allowed; agent 0 means every agent
+		private function can_manage_agent_block( $agent_id ): bool {
+			return OsRolesHelper::are_all_records_allowed( 'agent' ) || OsAuthHelper::get_current_user()->check_if_allowed_record_id( $agent_id, 'agent' );
+		}
+
 		public function delete_blocked_period() {
 
 			if ( filter_var( $this->params['id'], FILTER_VALIDATE_INT ) ) {
 				$this->check_nonce( 'delete_blocked_period_' . $this->params['id'] );
 				$off_period = new OsOffPeriodModel( $this->params['id'] );
-				if ( $off_period->delete() ) {
+				if ( $this->can_manage_agent_block( $off_period->agent_id ) && $off_period->delete() ) {
 					$status        = LATEPOINT_STATUS_SUCCESS;
 					$response_html = __( 'Blocked Period Removed', 'latepoint' );
 				} else {
@@ -51,6 +56,14 @@ if ( ! class_exists( 'OsCalendarsController' ) ) :
 			$blocked_period_settings = $this->params['blocked_period_settings'];
 			$blocked_period_id       = $blocked_period_settings['id'] ?? false;
 			$this->check_nonce( 'save_custom_day_schedule_' . ( $blocked_period_id ? $blocked_period_id : 'new' ) );
+			if ( ! $this->can_manage_agent_block( $blocked_period_settings['agent_id'] ?? 0 ) || ( $blocked_period_id && ! $this->can_manage_agent_block( ( new OsOffPeriodModel( $blocked_period_id ) )->agent_id ) ) ) {
+				wp_send_json(
+					array(
+						'status'  => LATEPOINT_STATUS_ERROR,
+						'message' => __( 'Not Authorized', 'latepoint' ),
+					)
+				);
+			}
 
 			try {
 				$day_date = new OsWpDateTime( $blocked_period_settings['date'] );
@@ -126,7 +139,7 @@ if ( ! class_exists( 'OsCalendarsController' ) ) :
 		public function quick_actions() {
 			if ( ! empty( $this->params['blocked_period_id'] ) ) {
 				$blocked_period = new OsOffPeriodModel( sanitize_text_field( $this->params['blocked_period_id'] ) );
-				if ( $blocked_period->is_new_record() ) {
+				if ( $blocked_period->is_new_record() || ! $this->can_manage_agent_block( $blocked_period->agent_id ) ) {
 					wp_send_json(
 						array(
 							'status'  => LATEPOINT_STATUS_ERROR,

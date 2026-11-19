@@ -299,10 +299,27 @@ if ( ! class_exists( 'OsSettingsController' ) ) :
 			$this->format_render( __FUNCTION__ );
 		}
 
+		// agent-scoped users may only change periods of agents they are allowed; agent 0 is a shared schedule
+		private function can_edit_work_periods( array $agent_ids, array $existing_periods_where = [] ): bool {
+			if ( OsRolesHelper::are_all_records_allowed( 'agent' ) ) {
+				return true;
+			}
+			if ( $existing_periods_where ) {
+				$existing_periods = ( new OsWorkPeriodModel() )->select( 'agent_id' )->where( $existing_periods_where )->get_results( ARRAY_A );
+				$agent_ids        = array_merge( $agent_ids, array_column( $existing_periods, 'agent_id' ) );
+			}
+			foreach ( $agent_ids as $agent_id ) {
+				if ( ! OsAuthHelper::get_current_user()->check_if_allowed_record_id( $agent_id, 'agent' ) ) {
+					return false;
+				}
+			}
+			return true;
+		}
+
 		public function remove_chain_schedule() {
 			$this->check_nonce( 'remove_chain_schedule' );
 			$chain_id = $this->params['chain_id'];
-			if ( $chain_id && OsWorkPeriodsHelper::remove_periods_for_chain_id( $chain_id ) ) {
+			if ( $chain_id && $this->can_edit_work_periods( [], [ 'chain_id' => $chain_id ] ) && OsWorkPeriodsHelper::remove_periods_for_chain_id( $chain_id ) ) {
 				$response_html = __( 'Date Range Schedule Removed', 'latepoint' );
 				$status        = LATEPOINT_STATUS_SUCCESS;
 			} else {
@@ -327,7 +344,7 @@ if ( ! class_exists( 'OsSettingsController' ) ) :
 			$args['agent_id']    = isset( $this->params['agent_id'] ) ? $this->params['agent_id'] : 0;
 			$args['service_id']  = isset( $this->params['service_id'] ) ? $this->params['service_id'] : 0;
 			$args['location_id'] = isset( $this->params['location_id'] ) ? $this->params['location_id'] : 0;
-			if ( OsUtilHelper::is_date_valid( $target_date_string ) && OsWorkPeriodsHelper::remove_periods_for_date( $target_date_string, $args ) ) {
+			if ( OsUtilHelper::is_date_valid( $target_date_string ) && $this->can_edit_work_periods( [ $args['agent_id'] ] ) && OsWorkPeriodsHelper::remove_periods_for_date( $target_date_string, $args ) ) {
 				$response_html = __( 'Custom Day Schedule Removed', 'latepoint' );
 				$status        = LATEPOINT_STATUS_SUCCESS;
 			} else {
@@ -404,6 +421,22 @@ if ( ! class_exists( 'OsSettingsController' ) ) :
 			$end_date                  = ( $period_type == 'range' ) ? new OsWpDateTime( $this->params['end_custom_date'] ) : $start_date;
 			$chain_id                  = ( isset( $this->params['chain_id'] ) ) ? $this->params['chain_id'] : false;
 			$existing_work_periods_ids = ( isset( $this->params['existing_work_periods_ids'] ) ) ? $this->params['existing_work_periods_ids'] : false;
+
+			$period_agent_ids = array_map(
+				function ( $period ) {
+					return $period['agent_id'] ?? 0;
+				},
+				(array) ( $this->params['work_periods'] ?? [] )
+			);
+			if ( ! $this->can_edit_work_periods( $period_agent_ids, $chain_id ? [ 'chain_id' => $chain_id ] : [] ) || ( $existing_work_periods_ids && ! $this->can_edit_work_periods( [], [ 'id' => explode( ',', $existing_work_periods_ids ) ] ) ) ) {
+				$this->send_json(
+					array(
+						'status'  => LATEPOINT_STATUS_ERROR,
+						'message' => __( 'Not Authorized', 'latepoint' ),
+					)
+				);
+				return;
+			}
 
 			// remove existing chained periods by chain ID
 			if ( $chain_id ) {

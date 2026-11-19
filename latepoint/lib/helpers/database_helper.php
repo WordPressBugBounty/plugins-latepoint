@@ -746,9 +746,11 @@ class OsDatabaseHelper {
       status varchar(20) NOT NULL,
       extra_emails text,
       extra_phones text,
+      order_number int(11),
       created_at datetime,
       updated_at datetime,
       KEY email_index (email),
+      KEY order_number_index (order_number),
       PRIMARY KEY  (id)
     ) $charset_collate;";
 

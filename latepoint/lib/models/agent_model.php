@@ -24,6 +24,7 @@ class OsAgentModel extends OsModel {
 		$extra_emails,
 		$extra_phones,
 		$status,
+		$order_number       = 10,
 		$meta_class         = 'OsAgentMetaModel',
 		$updated_at,
 		$created_at,
@@ -83,6 +84,7 @@ class OsAgentModel extends OsModel {
 			'extra_phones',
 			'avatar_image_id',
 			'custom_hours',
+			'order_number',
 		);
 		return $params_to_save;
 	}
@@ -106,6 +108,7 @@ class OsAgentModel extends OsModel {
 			'status',
 			'avatar_image_id',
 			'custom_hours',
+			'order_number',
 		);
 		return $allowed_params;
 	}
@@ -446,6 +449,9 @@ class OsAgentModel extends OsModel {
 	protected function before_create() {
 		if ( empty( $this->password ) ) {
 			$this->password = wp_hash_password( bin2hex( openssl_random_pseudo_bytes( 8 ) ) );
+		}
+		if ( empty( $this->order_number ) ) {
+			$this->order_number = 10;
 		}
 	}
 

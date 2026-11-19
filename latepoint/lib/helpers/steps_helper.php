@@ -1861,7 +1861,7 @@ class OsStepsHelper {
 		$show_agents_arr = ( $show_selected_agents_arr ) ? array_intersect( $connected_ids, $show_selected_agents_arr ) : $connected_ids;
 		if ( ! empty( $show_agents_arr ) ) {
 			$agents_model->where_in( 'id', $show_agents_arr );
-			$agents                        = $agents_model->should_be_active()->get_results_as_models();
+			$agents                        = $agents_model->should_be_active()->order_by( 'order_number desc' )->get_results_as_models();
 			self::$vars_for_view['agents'] = $agents;
 		} else {
 			// no available or connected agents

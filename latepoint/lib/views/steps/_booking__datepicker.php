@@ -22,7 +22,7 @@ if ( ! defined( 'ABSPATH' ) ) {
     }catch( Exception $e ){
         $target_date = new OsWpDateTime('now');
     }
-    echo OsCalendarHelper::generate_dates_and_times_picker($booking, $target_date, !OsStepsHelper::disable_searching_first_available_slot(), [ 'timezone_name' => OsTimeHelper::get_timezone_name_from_session(), 'consider_cart_items' => true]);
+    echo OsCalendarHelper::generate_dates_and_times_picker($booking, $target_date, !OsStepsHelper::disable_searching_first_available_slot(), [ 'timezone_name' => OsTimeHelper::get_timezone_name_from_session(), 'consider_cart_items' => true, 'context' => 'booking_form_datepicker']);
 
 	echo OsStepsHelper::get_formatted_extra_step_content( $current_step_code, 'after' );
 	do_action( 'latepoint_after_step_content', $current_step_code );

@@ -133,6 +133,7 @@ class OsCalendarHelper {
 			'highlight_target_date'        => false,
 			'consider_cart_items'          => false,
 			'output_target_date_in_header' => false,
+			'context'                      => '',
 		];
 
 		$settings = OsUtilHelper::merge_default_atts( $defaults, $settings );
@@ -187,6 +188,7 @@ class OsCalendarHelper {
 			'highlight_target_date' => $settings['highlight_target_date'],
 			'exclude_booking_ids'   => $settings['exclude_booking_ids'],
 			'consider_cart_items'   => $settings['consider_cart_items'],
+			'context'               => $settings['context'],
 		];
 
 		// if it's not from admin - blackout dates that are not available to select due to date restrictions in settings
@@ -229,6 +231,9 @@ class OsCalendarHelper {
 			'exclude_booking_ids'          => [],
 			'consider_cart_items'          => false,
 			'hide_slot_availability_count' => OsStepsHelper::hide_slot_availability_count(),
+			// Which calendar this is. Five callers share this method; an addon that must act on
+			// only one of them has no other way to tell them apart.
+			'context'                      => '',
 		];
 		$settings = OsUtilHelper::merge_default_atts( $defaults, $settings );
 
@@ -401,6 +406,37 @@ class OsCalendarHelper {
 				}
 				ksort( $bookable_minutes );
 			}
+
+			$alternate_minutes = [];
+			if ( $settings['accessed_from_backend'] || ! $not_in_allowed_period ) {
+				/**
+				 * Filters the minutes on this day that cannot be booked but that an addon still wants offered
+				 *
+				 * Core turns a full slot into `is-booked` and a full day into `os-not-available`, which is a
+				 * dead end. An addon with something to offer at a slot that is gone returns those minutes
+				 * here. Core keeps the day clickable, renders the slots with an `is-alternate` class instead
+				 * of dropping them, and fires `latepoint:unavailableTimeslotClicked` when one is clicked
+				 * rather than selecting it. Nothing here makes a slot bookable: availability, capacity and
+				 * is_bookable() are untouched.
+				 *
+				 * Core does not interpret the values. Each one is carried verbatim to the slot's
+				 * `data-alternate` attribute for the addon's own JavaScript. A minute that is genuinely
+				 * bookable wins and is ignored here.
+				 *
+				 * @param {array} $alternate_minutes map of minutes from midnight to an addon supplied payload
+				 * @param {BookingSlot[]} $booking_slots every slot on this day, bookable or not
+				 * @param {string} $day_ymd the day being rendered, Y-m-d
+				 * @param {BookingRequest} $booking_request the request this calendar is generated for
+				 * @param {array} $settings settings for the calendar
+				 * @returns {array} The filtered map of minutes to payloads
+				 *
+				 * @since 5.7.10
+				 * @hook latepoint_calendar_day_alternate_minutes
+				 *
+				 */
+				$alternate_minutes = (array) apply_filters( 'latepoint_calendar_day_alternate_minutes', [], $booking_slots, $day_date->format( 'Y-m-d' ), $booking_request, $settings );
+			}
+
 			$bookable_minutes_with_capacity_data = '';
 			// this is a group service
 			if ( $service->is_group_service() && ! $settings['hide_slot_availability_count'] ) {
@@ -414,15 +450,25 @@ class OsCalendarHelper {
 			}
 			$bookable_minutes_with_capacity_data = rtrim( $bookable_minutes_with_capacity_data, ',' );
 
+			// JSON, not the comma/colon form above: the payload belongs to the addon, so it may contain
+			// either character.
+			$alternate_minutes_data = $alternate_minutes ? wp_json_encode( $alternate_minutes ) : '';
+
 
 			$bookable_slots_count = count( $bookable_minutes );
 			// TODO use work minutes instead to calculate minimum gap
 			$minimum_slot_gap = \LatePoint\Misc\BookingSlot::find_minimum_gap_between_slots( $booking_slots );
 			$day_class        = 'os-day os-day-current week-day-' . strtolower( $day_date->format( 'N' ) );
 			$tabbable         = true;
-			if ( empty( $bookable_minutes ) ) {
+			if ( empty( $bookable_minutes ) && empty( $alternate_minutes ) ) {
 				$day_class .= ' os-not-available';
 				$tabbable   = false;
+			}
+			if ( ! empty( $alternate_minutes ) ) {
+				// Nothing to book, but not a dead end either, so the day stays reachable. Keeping
+				// os-not-available off is what hides the "no availability" message and stops the
+				// auto search skipping past this month.
+				$day_class .= ' os-has-alternate-minutes';
 			}
 			if ( $is_today ) {
 				$day_class .= ' os-today';
@@ -461,6 +507,7 @@ class OsCalendarHelper {
 				 data-work-start-time="<?php echo esc_attr( $work_boundaries->start_time ); ?>"
 				 data-work-end-time="<?php echo esc_attr( $work_boundaries->end_time ); ?>"
 				 data-bookable-minutes="<?php echo esc_attr( $bookable_minutes_with_capacity_data ); ?>"
+				 data-alternate-minutes="<?php echo esc_attr( $alternate_minutes_data ); ?>"
 				 data-work-minutes="<?php echo esc_attr( implode( ',', $work_minutes ) ); ?>"
 				 data-interval="<?php echo esc_attr( $selectable_time_interval ); ?>">
 				<?php if ( $settings['layout'] == 'horizontal' ) {

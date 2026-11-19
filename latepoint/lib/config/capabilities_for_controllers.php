@@ -46,7 +46,11 @@ return [
 		],
 	],
 	'OsCalendarsController'          => [
-		'default' => [ 'booking__view' ],
+		'default'    => [ 'booking__view' ],
+		'per_action' => [
+			'apply_period_block'    => [ 'resource_schedule__edit' ],
+			'delete_blocked_period' => [ 'resource_schedule__edit' ],
+		],
 	],
 	'OsCustomerCabinetController'    => [],
 	'OsCustomersController'          => [
@@ -130,7 +134,6 @@ return [
 			'remove_custom_day_schedule' => [ 'agent__edit' ],
 			'save_custom_day_schedule'   => [ 'agent__edit' ],
 			'custom_day_schedule_form'   => [ 'agent__edit' ],
-			'update_work_periods'        => [ 'agent__edit' ],
 		],
 	],
 	'OsStepsController'              => [],

@@ -371,6 +371,10 @@ if ( ! class_exists( 'OsOrdersController' ) ) :
 					$order_item_model->variant = $order_item['variant'];
 					if ( strpos( $order_item_id, 'new_' ) === false ) {
 						$order_item_model->load_by_id( $order_item_id );
+						// an existing item can only be saved through the order it belongs to
+						if ( ! $order_item_model->is_new_record() && (int) $order_item_model->order_id !== (int) $order->id ) {
+							continue;
+						}
 					}
 					if ( $order_item_model->is_bundle() ) {
 						$order_item_model->item_data = base64_decode( $order_item['item_data'] );
@@ -390,7 +394,14 @@ if ( ! class_exists( 'OsOrdersController' ) ) :
 								}
 							}
 
-							$booking                = OsOrdersHelper::create_booking_object_from_booking_data_form( $booking_params );
+							$booking = OsOrdersHelper::create_booking_object_from_booking_data_form( $booking_params );
+							// an existing booking can only be saved through its own order item, and only by a user allowed to edit it
+							if ( ! $booking->is_new_record() && ( ! $old_booking || (int) $old_booking->id !== (int) $booking->id || (int) $old_booking->order_item_id !== (int) $order_item_model->id || ! OsRolesHelper::can_user_make_action_on_model_record( $old_booking, 'edit' ) ) ) {
+								continue;
+							}
+							if ( ! OsRolesHelper::can_user_make_action_on_model_record( $booking, $booking->is_new_record() ? 'create' : 'edit' ) ) {
+								continue;
+							}
 							$booking->customer_id   = $order->customer_id;
 							$booking->order_item_id = $order_item_model->id;
 							$booking->form_id       = $booking_id;
@@ -664,7 +675,11 @@ if ( ! class_exists( 'OsOrdersController' ) ) :
 				$order->fulfillment_status = $order->get_default_fulfillment_status();
 
 				if ( ! empty( $this->params['customer_id'] ) ) {
-					$order->customer_id = $this->params['customer_id'];
+					// only preselect a customer this user may access, like customers__inline_edit_form
+					$preselected_customer = new OsCustomerModel( absint( $this->params['customer_id'] ) );
+					if ( ! $preselected_customer->is_new_record() && OsRolesHelper::can_user_make_action_on_model_record( $preselected_customer, 'edit' ) ) {
+						$order->customer_id = $preselected_customer->id;
+					}
 				}
 
 				$new_booking                 = OsBookingHelper::prepare_new_from_params( $this->params );

@@ -472,7 +472,7 @@ class OsRazorpayConnectHelper {
 			'timeout'   => 15,
 			'headers'   => array_merge( $default_headers, $headers ),
 			'body'      => $vars,
-			'sslverify' => false,
+			'sslverify' => LATEPOINT_SSL_VERIFY,
 			'method'    => $method,
 		);
 

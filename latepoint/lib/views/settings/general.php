@@ -67,6 +67,15 @@ if ( ! defined( 'ABSPATH' ) ) {
                         </div>
                     </div>
                 </div>
+				<?php
+				/**
+				 * Plug after general settings section called appointments
+				 *
+				 * @since 5.7.10
+				 * @hook latepoint_general_settings_section_appointment_after
+				 *
+				 */
+				do_action( 'latepoint_general_settings_section_appointment_after' ); ?>
             </div>
         </div>
         <div class="white-box section-anchor" id="stickySectionEvents">

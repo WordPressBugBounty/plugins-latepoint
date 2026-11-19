@@ -207,7 +207,7 @@ class OsShortcodesHelper {
 				if ( $clean_item_ids ) {
 					$agents->where( [ 'id' => $clean_item_ids ] );
 				}
-				$agents = $agents->should_be_active()->get_results_as_models();
+				$agents = $agents->should_be_active()->order_by( 'order_number desc' )->get_results_as_models();
 				foreach ( $agents as $agent ) {
 					$output .= '<div class="resource-item ' . esc_attr( $resource_item_classes ) . ' ri-centered">';
 					$output .= ! empty( $agent->avatar_image_id ) ? '<div class="ri-avatar" style="background-image: url(' . $agent->get_avatar_url() . ')"></div>' : '';

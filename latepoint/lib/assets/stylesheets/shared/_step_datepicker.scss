@@ -704,6 +704,12 @@
     cursor: not-allowed;
   }
 
+  // Not bookable, but an addon has made it actionable, so it must not look inert. How it looks
+  // beyond that is the addon's business.
+  &.is-alternate {
+    cursor: pointer;
+  }
+
   &.selected {
     background-color: $brand-primary;
     color: #fff;
@@ -740,6 +746,12 @@
     .dp-timebox {
       &.is-off, &.is-booked {
         display: none;
+      }
+
+      // Hiding slots that are not available is about hiding dead ends. An actionable slot is
+      // not one, so it stays visible even with the setting on.
+      &.is-alternate {
+        display: block;
       }
     }
   }
@@ -994,6 +1006,10 @@
   &:not(.is-booked) {
     &:hover {
     }
+  }
+
+  &.is-alternate {
+    cursor: pointer;
   }
 
   &.is-booked {
