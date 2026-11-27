@@ -14,7 +14,7 @@ if ( ! defined( 'ABSPATH' ) ) {
 	<h2><?php esc_html_e('Import LatePoint Data', 'latepoint'); ?></h2>
 </div>
 <div class="latepoint-lightbox-content">
-	<?php echo OsFormHelper::file_upload_field('latepoint_json_data', __('Select JSON file to upload', 'latepoint')); ?>
+	<?php echo OsFormHelper::file_upload_field('latepoint_json_data', __('Select JSON file to upload', 'latepoint'), '', [], [], '.json'); ?>
 	<?php echo OsFormHelper::checkbox_field('latepoint_data_erase_acknowledgement', __('I understand that this import will replace all of my existing LatePoint data.', 'latepoint'), 'on'); ?>
 </div>
 <div class="latepoint-lightbox-footer">

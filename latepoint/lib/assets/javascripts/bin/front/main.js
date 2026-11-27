@@ -1262,7 +1262,10 @@ function latepoint_init_customer_login_form(){
     if(jQuery('.latepoint-login-form-w').length){
         jQuery('.latepoint-login-form-w').each(function() {
             if(jQuery(this).data('success-action') == 'auto-redirect'){
-                window.location.replace(jQuery(this).data('redirect-url'))
+                let redirect_url = jQuery(this).data('redirect-url');
+                if(latepoint_is_safe_redirect_url(redirect_url)){
+                    window.location.replace(redirect_url);
+                }
             }else{
                 latepoint_init_auth_form(jQuery(this));
             }
@@ -1425,7 +1428,10 @@ async function latepoint_verify_customer_otp_code($booking_form_element) {
         $verify_otp_btn.removeClass('os-loading');
         if (response.status === 'success') {
             if($booking_form_element.data('success-action') === 'redirect'){
-                window.location.replace($booking_form_element.data('redirect-url'));
+                let redirect_url = $booking_form_element.data('redirect-url');
+                if(latepoint_is_safe_redirect_url(redirect_url)){
+                    window.location.replace(redirect_url);
+                }
                 return true;
             }else{
                 latepoint_hide_message_inside_element($booking_form_element.find('.latepoint-customer-otp-input-code-wrapper'));
@@ -1611,7 +1617,10 @@ async function latepoint_login_customer($booking_form_element, $request_otp_butt
 
         if (response.status === "success") {
             if($booking_form_element.data('success-action') === 'redirect'){
-                window.location.replace($booking_form_element.data('redirect-url'));
+                let redirect_url = $booking_form_element.data('redirect-url');
+                if(latepoint_is_safe_redirect_url(redirect_url)){
+                    window.location.replace(redirect_url);
+                }
                 return true;
             }else {
                 return latepoint_reload_step($booking_form_element);

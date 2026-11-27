@@ -200,9 +200,11 @@ jQuery(function( $ ) {
           }else if($this.data('os-success-action') == 'redirect'){
             if($this.data('os-redirect-to')){
               latepoint_add_notification(response.message);
-              window.location.replace($this.data('os-redirect-to'));
-            }else{
-              window.location.replace(response.message); 
+              if(latepoint_is_safe_redirect_url($this.data('os-redirect-to'))){
+                window.location.replace($this.data('os-redirect-to'));
+              }
+            }else if(latepoint_is_safe_redirect_url(response.message)){
+              window.location.replace(response.message);
             }
             return;
           }else if($this.data('os-output-target') && $($this.data('os-output-target')).length){
@@ -371,8 +373,10 @@ jQuery(function( $ ) {
           }else if($form.data('os-success-action') == 'redirect'){
             if($form.data('os-redirect-to')){
               latepoint_add_notification(response.message);
-              window.location.replace($form.data('os-redirect-to'));
-            }else{
+              if(latepoint_is_safe_redirect_url($form.data('os-redirect-to'))){
+                window.location.replace($form.data('os-redirect-to'));
+              }
+            }else if(latepoint_is_safe_redirect_url(response.message)){
               window.location.replace(response.message);
             }
             return;
@@ -380,7 +384,9 @@ jQuery(function( $ ) {
             $($form.data('os-output-target')).html(response.message);
           }else{
             if(response.message == 'redirect'){
-              window.location.replace(response.url);
+              if(latepoint_is_safe_redirect_url(response.url)){
+                window.location.replace(response.url);
+              }
             }else{
               latepoint_add_notification(response.message);
             }

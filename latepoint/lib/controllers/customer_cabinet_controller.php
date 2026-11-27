@@ -373,7 +373,7 @@ if ( ! class_exists( 'OsCustomerCabinetController' ) ) :
 		public function logout() {
 			OsAuthHelper::logout_customer();
 			nocache_headers();
-			wp_redirect( OsSettingsHelper::get_customer_dashboard_url(), 302 );
+			wp_safe_redirect( OsSettingsHelper::get_customer_dashboard_url(), 302 );
 		}
 
 		public function login() {

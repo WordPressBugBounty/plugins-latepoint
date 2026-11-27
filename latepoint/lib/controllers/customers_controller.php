@@ -193,6 +193,8 @@ if ( ! class_exists( 'OsCustomersController' ) ) :
 			$this->check_nonce( 'new_customer' );
 			$customer        = new OsCustomerModel();
 			$customer_params = is_array( $this->params['customer'] ) ? $this->params['customer'] : [];
+			// create() is an insert: a supplied id makes set_data() load that row and UPDATE it, skipping update()'s ownership check.
+			unset( $customer_params['id'] );
 			// Only a full admin may mass-assign the WP account link or password. Strip them for agents and
 			// custom roles: neither is a customer-form field, and the WP link is set via the dedicated connect action.
 			if ( ! OsAuthHelper::is_admin_logged_in() ) {

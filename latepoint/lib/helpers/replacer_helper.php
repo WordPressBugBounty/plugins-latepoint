@@ -282,13 +282,13 @@ class OsReplacerHelper {
 			'{{customer_admin_notes}}',
 		);
 		$replacements  = array(
-			$customer->full_name,
-			$customer->first_name,
-			$customer->last_name,
-			$customer->email,
-			$customer->phone,
-			$customer->notes,
-			$customer->admin_notes,
+			esc_html( $customer->full_name ),
+			esc_html( $customer->first_name ),
+			esc_html( $customer->last_name ),
+			esc_html( $customer->email ),
+			esc_html( $customer->phone ),
+			esc_html( $customer->notes ),
+			esc_html( $customer->admin_notes ),
 		);
 		$original_text = $text;
 		$text          = str_replace( $needles, self::escape_replacements( $replacements ), $text );

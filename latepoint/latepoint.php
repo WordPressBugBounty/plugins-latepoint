@@ -2,7 +2,7 @@
 /**
  * Plugin Name: LatePoint
  * Description: Appointment Scheduling Software for WordPress
- * Version: 5.7.10
+ * Version: 5.7.11
  * Author: LatePoint
  * Author URI: https://latepoint.com
  * Plugin URI: https://latepoint.com
@@ -29,7 +29,7 @@ if ( ! class_exists( 'LatePoint' ) ) :
 		 * LatePoint version.
 		 *
 		 */
-		public $version    = '5.7.10';
+		public $version    = '5.7.11';
 		public $db_version = '2.3.5';
 
 		/**
@@ -1395,12 +1395,12 @@ if ( ! class_exists( 'LatePoint' ) ) :
 			if ( get_option( 'latepoint_redirect_to_wizard', false ) ) {
 				delete_option( 'latepoint_redirect_to_wizard' );
 				if ( ! isset( $_GET['activate-multi'] ) ) {
-					wp_redirect( OsRouterHelper::build_link( OsRouterHelper::build_route_name( 'wizard', 'setup' ) ) );
+					wp_safe_redirect( OsRouterHelper::build_link( OsRouterHelper::build_route_name( 'wizard', 'setup' ) ) );
 				}
 			} elseif ( get_option( 'latepoint_show_version_5_modal', false ) ) {
 				delete_option( 'latepoint_show_version_5_modal' );
 				if ( ! isset( $_GET['activate-multi'] ) ) {
-					wp_redirect( OsRouterHelper::build_link( OsRouterHelper::build_route_name( 'settings', 'version_5_intro' ) ) );
+					wp_safe_redirect( OsRouterHelper::build_link( OsRouterHelper::build_route_name( 'settings', 'version_5_intro' ) ) );
 				}
 			}
 		}

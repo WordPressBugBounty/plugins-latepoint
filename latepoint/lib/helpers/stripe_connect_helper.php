@@ -96,6 +96,13 @@ class OsStripeConnectHelper {
 								$transaction_intent->add_error( 'payment_error', $result['message'] );
 								break;
 							}
+							if ( ! self::validate_payment_intent_metadata( $payment_intent_data, 'transaction_intent_key', $transaction_intent->intent_key ) ) {
+								$result['status']  = LATEPOINT_STATUS_ERROR;
+								$result['message'] = __( 'Payment verification failed', 'latepoint' );
+								OsDebugHelper::log( 'Stripe PI transaction_intent_key mismatch for transaction intent ' . $transaction_intent->id, 'stripe_connect_error' );
+								$transaction_intent->add_error( 'payment_error', $result['message'] );
+								break;
+							}
 							// success
 							$result['status']    = LATEPOINT_STATUS_SUCCESS;
 							$result['processor'] = self::$processor_code;
@@ -134,6 +141,14 @@ class OsStripeConnectHelper {
 								$result['status']  = LATEPOINT_STATUS_ERROR;
 								$result['message'] = __( 'Payment amount mismatch', 'latepoint' );
 								OsDebugHelper::log( 'Stripe PI amount mismatch for order intent ' . $order_intent->id, 'stripe_connect_error' );
+								$order_intent->add_error( 'payment_error', $result['message'] );
+								$order_intent->add_error( 'send_to_step', $result['message'], 'payment' );
+								break;
+							}
+							if ( ! self::validate_payment_intent_metadata( $payment_intent_data, 'order_intent_key', $order_intent->intent_key ) ) {
+								$result['status']  = LATEPOINT_STATUS_ERROR;
+								$result['message'] = __( 'Payment verification failed', 'latepoint' );
+								OsDebugHelper::log( 'Stripe PI order_intent_key mismatch for order intent ' . $order_intent->id, 'stripe_connect_error' );
 								$order_intent->add_error( 'payment_error', $result['message'] );
 								$order_intent->add_error( 'send_to_step', $result['message'], 'payment' );
 								break;
@@ -467,9 +482,10 @@ class OsStripeConnectHelper {
 	public static function retrieve_payment_intent( string $payment_intent_id ): array {
 		$payment_request_data = self::do_account_request( 'payment-intents/' . $payment_intent_id, OsSettingsHelper::get_payments_environment() );
 		$result               = [
-			'id'     => $payment_request_data['data']['id'],
-			'status' => $payment_request_data['data']['status'],
-			'total'  => $payment_request_data['data']['total'],
+			'id'       => $payment_request_data['data']['id'],
+			'status'   => $payment_request_data['data']['status'],
+			'total'    => $payment_request_data['data']['total'],
+			'metadata' => ( isset( $payment_request_data['data']['metadata'] ) && is_array( $payment_request_data['data']['metadata'] ) ) ? $payment_request_data['data']['metadata'] : [],
 		];
 		return $result;
 	}
@@ -478,6 +494,20 @@ class OsStripeConnectHelper {
 		$expected_in_specs  = (int) self::convert_amount_to_specs( $expected_charge_amount );
 		$actual_from_stripe = (int) $payment_intent_data['total'];
 		return abs( $expected_in_specs - $actual_from_stripe ) <= 1;
+	}
+
+	// Bind the PaymentIntent to THIS intent. The intent key is stamped into the PaymentIntent metadata
+	// ('order_intent_key' / 'transaction_intent_key') server-side when we create the intent and Stripe echoes
+	// it back on retrieval. An attacker cannot alter a succeeded PaymentIntent's metadata, so a reused/replayed
+	// token resolves to its originating intent and fails this check for any other intent. Fails closed when the
+	// expected key or the metadata value is absent. Mirrors Razorpay's validate_payment_intent_notes().
+	public static function validate_payment_intent_metadata( array $payment_intent_data, string $metadata_key, string $expected_intent_key ): bool {
+		if ( empty( $expected_intent_key ) ) {
+			return false;
+		}
+		$metadata          = ( isset( $payment_intent_data['metadata'] ) && is_array( $payment_intent_data['metadata'] ) ) ? $payment_intent_data['metadata'] : [];
+		$actual_intent_key = isset( $metadata[ $metadata_key ] ) ? (string) $metadata[ $metadata_key ] : '';
+		return ! empty( $actual_intent_key ) && hash_equals( $expected_intent_key, $actual_intent_key );
 	}
 
 	private static function get_properties_allowed_to_update( $roles = 'admin' ) {

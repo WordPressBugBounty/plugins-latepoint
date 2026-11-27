@@ -209,6 +209,17 @@ function latepoint_has_cookie(name) {
   return latepoint_get_cookie(name) !== null;
 }
 
+// Allow only http(s) redirect targets; blocks javascript:/data: before window.location.
+function latepoint_is_safe_redirect_url(url) {
+  if (typeof url !== 'string' || url === '') return false;
+  try {
+    const parsed = new URL(url, window.location.href);
+    return parsed.protocol === 'http:' || parsed.protocol === 'https:';
+  } catch (e) {
+    return false;
+  }
+}
+
 function latepoint_delete_cookie(name) {
   latepoint_set_cookie(name, '', -1);
 }

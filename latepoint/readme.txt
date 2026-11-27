@@ -3,7 +3,7 @@ Contributors: latepoint
 Tags: appointment booking, booking system, appointment scheduling, event booking system, scheduling
 Requires at least: 6.5
 Tested up to: 7.1
-Stable tag: 5.7.10
+Stable tag: 5.7.11
 Requires PHP: 7.4
 License: GPLv3
 License URI: https://www.gnu.org/licenses/gpl-3.0.html
@@ -408,6 +408,17 @@ LatePoint® is a registered trademark. Please use the following format when ment
 3. Make sure to disable caching on your customer cabinet page
 
 == Changelog ==
+
+= 5.7.11 - November 27, 2026 =
+  - Improvements
+    - Added Colombia to the PayPal Country list.
+    - The Import Data file picker now accepts the .json file created by Export Data, and only .json files.
+
+  - Fixes
+    - Fixed the admin Calendar getting stuck loading when "Overlay service hours" is turned on.
+
+  - Security
+    - Hardened the security of the plugin. Props to WordFence and Patchstack for reporting them.
 
 = 5.7.10 - November 19, 2026 =
   - New

@@ -346,7 +346,7 @@ if ( ! class_exists( 'OsCalendarsController' ) ) :
 				if ( count( $calendar_settings['show_service_ids'] ) > 1 && $selected_service_for_availability ) {
 					$booking_request_for_shown_services             = clone $booking_request;
 					$booking_request_for_shown_services->service_id = $calendar_settings['show_service_ids'];
-					$resources_for_work_boundaries                  = OsResourceHelper::get_resources_grouped_by_day( $booking_request_for_shown_services, $calendar_start, $calendar_end );
+					$resources_for_work_boundaries                  = OsResourceHelper::get_resources_grouped_by_day( $booking_request_for_shown_services, $calendar_start, $calendar_end, [ 'accessed_from_backend' => true ] );
 					$work_boundaries                                = OsResourceHelper::get_work_boundaries_for_groups_of_resources( $resources_for_work_boundaries );
 				} else {
 					$work_boundaries = OsResourceHelper::get_work_boundaries_for_groups_of_resources( $resources );

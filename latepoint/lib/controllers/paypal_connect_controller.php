@@ -243,6 +243,7 @@ if ( ! class_exists( 'OsPaypalConnectController' ) ) :
 		}
 
 		public function disconnect_connect_account() {
+			$this->check_nonce( 'paypal_disconnect_account' );
 			$env = $this->get_env_from_params();
 			try {
 				$path     = 'server-tokens/' . OsPaypalConnectHelper::get_server_token( $env ) . '/disconnect/';

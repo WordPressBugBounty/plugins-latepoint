@@ -62,7 +62,7 @@ if ( ! class_exists( 'OsOrdersController' ) ) :
 				// step when convert_to_order succeeded, or at the payment step when it didn't (e.g. cancelled Mollie/PayPal
 				// payment). The "double payment information" issue is fixed at the cart-model layer (see
 				// OsCartModel::clear) without that fix, the resume lightbox showed every cart item twice.
-				wp_redirect( $order_intent->get_page_url_with_intent(), 302 );
+				wp_safe_redirect( $order_intent->get_page_url_with_intent(), 302 );
 				exit;
 			}
 		}
@@ -81,7 +81,7 @@ if ( ! class_exists( 'OsOrdersController' ) ) :
 
 				if ( $transaction_intent ) {
 					nocache_headers();
-					wp_redirect( $transaction_intent->get_page_url_with_intent(), 302 );
+					wp_safe_redirect( $transaction_intent->get_page_url_with_intent(), 302 );
 				}
 			}
 		}
